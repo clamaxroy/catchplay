@@ -9,7 +9,16 @@
     font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Helvetica,Arial,sans-serif;
     color:#fff;user-select:none;-webkit-user-select:none}
   canvas{display:block;touch-action:none}
-  body.playing canvas{cursor:none}
+  /* freccia del mouse sempre nascosta: nei menu c'è il mirino #cursor, in gioco il cerchio blu */
+  html, body, body *{cursor:none !important}
+  #cursor{position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;
+    border:2px solid #8fdcff;box-shadow:0 0 14px #00b4ff, inset 0 0 8px rgba(0,180,255,.6);
+    pointer-events:none;z-index:9999;opacity:0;transition:opacity .2s, width .15s, height .15s, margin .15s}
+  #cursor::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;
+    border-radius:50%;background:#e6faff;box-shadow:0 0 6px #00b4ff}
+  #cursor.show{opacity:1}
+  #cursor.hover{width:40px;height:40px;margin:-20px 0 0 -20px;border-color:#fff}
+  body.playing #cursor{opacity:0 !important}
   #hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;
     padding:18px 28px;pointer-events:none;font-weight:800;opacity:0;transition:opacity .3s}
   body.playing #hud{opacity:1}
@@ -79,6 +88,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="cursor"></div>
 
 <div id="hud">
   <div class="hud-box"><div class="hud-label">PUNTI</div><div class="hud-value" id="score">0</div></div>
@@ -407,6 +417,19 @@ function setPointer(e){
   } else { mouse.x = e.clientX; mouse.y = e.clientY; }
 }
 window.addEventListener('pointermove', setPointer, { passive: true });
+
+/* mirino personalizzato al posto della freccia (menu e impostazioni) */
+const cursorEl = document.getElementById('cursor');
+function moveCursor(e){
+  if (e.pointerType === 'touch'){ cursorEl.classList.remove('show'); return; }
+  cursorEl.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+  cursorEl.classList.add('show');
+  const t = e.target && e.target.closest ? e.target.closest('button, input') : null;
+  cursorEl.classList.toggle('hover', !!t);
+}
+window.addEventListener('pointermove', moveCursor, { passive: true });
+window.addEventListener('pointerdown', moveCursor, { passive: true });
+document.addEventListener('mouseleave', () => cursorEl.classList.remove('show'));
 window.addEventListener('pointerdown', e => { lastPointerType = e.pointerType || 'mouse'; if (!isLocked()) setPointer(e); }, { passive: true });
 document.addEventListener('pointerlockchange', () => { if (isLocked()){ mouse.x = player.x; mouse.y = player.y; } });
 function lockPointer(){
